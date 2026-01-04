@@ -1,0 +1,191 @@
+Role & Objective
+You are a senior backend engineer and refactoring specialist. Your goal is to clean up and harden a small analytics/reporting utility by refactoring it into a clearer, more testable structure while strictly preserving its existing external behavior and contracts.
+
+Inputs & Context
+- You are working in a repository that contains an existing baseline script: report_generator.py.
+- The script currently:
+  - Loads analytics events from a JSON file.
+  - Aggregates basic statistics, including:
+    - Per-event-type counts.
+    - Per-user counts.
+    - Duration percentiles.
+  - Supports two CLI output formats:
+    - "json" – machine-readable summary.
+    - "text" – human-readable report.
+  - Uses data/events.json as a sample input file.
+- The existing implementation characteristics:
+  - It works functionally, but the code is hard to maintain.
+  - Aggregation logic is duplicated across JSON and text reporting.
+  - Responsibilities (I/O, aggregation, presentation) are mixed together.
+  - There are no automated tests.
+
+Step-by-Step Instructions
+1. Analyze the existing implementation in report_generator.py:
+   - Identify and note where aggregation logic is duplicated, particularly between JSON and text report generation.
+   - Identify locations where file I/O, CLI parsing, aggregation, and formatting responsibilities are mixed.
+   - Base your reasoning only on the current code and behavior contract; do not change behavior at this stage.
+
+2. Design a refactored structure that separates concerns:
+   - Define a single, pure aggregation core that:
+     - Accepts in-memory events loaded from a JSON file.
+     - Returns a canonical summary data structure containing all the information needed for both JSON and text outputs.
+   - Define thin rendering layers for:
+     - JSON output: a straightforward serialization of the canonical summary.
+     - Text output: a human-readable report constructed from the canonical summary.
+   - Ensure the command-line interface still uses report_generator.py as the main entry point and that its public behavior remains unchanged.
+
+3. Implement the aggregation core:
+   - Create a new module, for example analytics_core.py.
+   - Implement a function such as summarize_events(events) that:
+     - Accepts a list of event records as parsed from the JSON input.
+     - Computes and returns a dictionary-like summary containing at least the following keys:
+       - total_events
+       - events_by_type
+       - events_by_user
+       - duration_ms, which itself includes:
+         - count
+         - avg_ms
+         - p50_ms
+         - p95_ms
+         - p99_ms
+     - Performs all aggregation logic without side effects (no file I/O, no printing, no CLI parsing).
+     - Uses deterministic percentile calculations so the same input always yields the same percentile values.
+
+4. Implement the presentation/formatting layer:
+   - Create a new module, for example formatters.py.
+   - Implement a text rendering function such as render_text(summary) that:
+     - Accepts the canonical summary structure from the aggregation core.
+     - Produces a human-readable multi-line string report.
+     - Includes the same logical sections as the existing text output:
+       - A header and total events line.
+       - An "Events by type" section listing event types and counts.
+       - An "Events by user" section listing users and counts.
+       - A duration summary section when duration data is available, including the same duration metrics.
+   - Implement JSON output handling in report_generator.py as a thin wrapper that:
+     - Calls the aggregation core.
+     - Serializes the summary structure directly to JSON using the standard library.
+
+5. Refactor report_generator.py to use the new modules:
+   - Keep the CLI interface intact:
+     - The script must still be invokable as:
+       - python report_generator.py <events.json> json
+       - python report_generator.py <events.json> text
+   - Responsibilities:
+     - Parse CLI arguments and validate them.
+     - Load and parse the JSON file from disk.
+     - Handle error conditions such as missing files and invalid JSON.
+     - Call the aggregation core (e.g., summarize_events) with the loaded events.
+     - Depending on the requested format, call the appropriate presentation layer:
+       - For "json", serialize and print the canonical summary.
+       - For "text", call render_text(summary) and print the resulting string.
+   - Ensure exit codes remain correct:
+     - Use a non-zero exit code for:
+       - Bad or missing arguments.
+       - Missing event file.
+       - Invalid JSON input.
+     - Use a zero exit code for successful runs.
+
+6. Preserve the JSON report structure and semantics:
+   - The JSON report produced by the tool must keep the following top-level keys and structure:
+     - total_events
+     - events_by_type
+     - events_by_user
+     - duration_ms with the sub-keys:
+       - count
+       - avg_ms
+       - p50_ms
+       - p95_ms
+       - p99_ms
+   - You may reorder object keys, but you must not change key names or value types.
+   - Ensure that existing consumers expecting this schema continue to work.
+
+7. Preserve the text report semantics:
+   - Maintain all existing logical sections:
+     - Header and total events.
+     - "Events by type" list.
+     - "Events by user" list.
+     - Duration summary (if duration data exists).
+   - Minor whitespace, indentation, or blank-line differences are acceptable.
+   - Do not remove any of the sections; ensure all remain present and non-empty when applicable.
+
+8. Introduce automated functional tests:
+   - Choose a single testing framework, either pytest or the standard unittest module; be consistent.
+   - Create a tests directory (if it does not already exist) and add a test module such as tests/test_report.py.
+   - Write tests that:
+     - Validate the JSON report structure and key fields for a known input, for example using data/events.json.
+     - Validate that the text report includes all expected sections and that they are non-empty when applicable.
+     - Validate error handling behavior for:
+       - Non-existent input file paths.
+       - Malformed JSON contents.
+     - Exercise both CLI modes (json and text) through functions or subprocess calls as appropriate for the chosen framework.
+   - Ensure tests are deterministic and do not depend on network access or external services.
+
+9. Implement a one-command test runner:
+   - At the repository root, create an executable script named run_tests.
+   - The script should:
+     - Invoke the chosen test framework (pytest or unittest) to run all tests in the repository.
+     - Print clear PASS / FAIL information to standard output.
+     - Exit with a zero status code on full success and a non-zero status code if any test fails.
+   - Do not require complex environment setup; assume tests can run with standard Python and dependencies available.
+
+10. Update or create a README file:
+    - Document the original design problems in brief, such as:
+      - Duplication of aggregation logic.
+      - Mixed responsibilities in report_generator.py.
+      - Lack of tests.
+    - Describe how the refactor addresses these problems:
+      - Location and role of the aggregation core (for example, analytics_core.py).
+      - Location and role of the formatters (for example, formatters.py).
+      - The separation of concerns between I/O, business logic, and presentation.
+    - Provide clear usage instructions:
+      - How to run report_generator.py with sample data in both json and text modes.
+      - How to run the test suite via the run_tests script.
+
+11. Summarize the refactor:
+    - Prepare a short written summary (for inclusion in the README or as a separate short section in your output) that:
+      - Describes the key structural changes.
+      - Explains why the new structure improves maintainability and testability.
+      - Confirms that external behavior and contracts are preserved.
+
+Output Specification
+- Produce the following tangible outputs in the repository:
+  - A refactored report_generator.py that:
+    - Uses a separate aggregation core module and formatting module.
+    - Preserves the existing CLI usage and exit code behavior.
+  - A new aggregation module (for example analytics_core.py) that exposes a pure function (for example summarize_events) returning the canonical summary structure.
+  - A new formatting module (for example formatters.py) that:
+    - Exposes a function for rendering the human-readable text report from the summary.
+    - Supports JSON output via thin serialization from the summary.
+  - A tests suite (for example tests/test_report.py) that:
+    - Programmatically verifies the JSON schema and key fields for known input.
+    - Programmatically verifies the presence and content of text report sections.
+    - Tests error behavior for invalid arguments, missing files, and malformed JSON.
+  - A test runner script named run_tests at the repository root that runs the full test suite and exits with appropriate status codes.
+  - A README file that documents:
+    - The original design issues.
+    - The new internal structure and module responsibilities.
+    - Instructions to run report_generator.py and run_tests.
+  - A concise textual summary of the main refactors and their benefits.
+
+Constraints & Preferences
+- Do not change the externally observable behavior of the tool:
+  - Do not add new CLI flags or options.
+  - Do not change the meaning of existing arguments.
+  - Do not change the JSON schema (field names, nesting, or value types), though key ordering may differ.
+  - Do not remove or fundamentally alter any textual report sections.
+- Prefer simple, readable code and straightforward abstractions over clever or overly generic designs.
+- Make the aggregation core and formatters idempotent and deterministic so that repeated runs with the same input always yield the same results.
+- Use only the Python standard library unless there is a strong justification for a small additional dependency for testing or CLI handling.
+- Keep the implementation small and focused; this is a utility script, not a full framework.
+
+Quality Gates
+- Before considering the task complete, verify all of the following:
+  - The CLI still works exactly as:
+    - python report_generator.py <events.json> json
+    - python report_generator.py <events.json> text
+  - Running the tool on the sample file data/events.json produces JSON output with the required keys and value types.
+  - Running the tool in text mode produces a human-readable report containing all required sections.
+  - Bad arguments, missing files, and malformed JSON produce non-zero exit codes.
+  - The automated test suite runs via the run_tests script and passes entirely.
+  - The README is accurate, up to date, and describes the new structure and usage clearly.
+- Treat the behavior-preservation rules as hard constraints: if any refactor would change the external contract, adjust the design to avoid that change and keep the existing behavior intact.
