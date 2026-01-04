@@ -1,0 +1,12 @@
+[
+  {"user_id": "u1", "event_type": "view", "duration_ms": 120, "timestamp": "2025-12-01T10:00:00Z"},
+  {"user_id": "u1", "event_type": "click", "duration_ms": 30, "timestamp": "2025-12-01T10:00:01Z"},
+  {"user_id": "u2", "event_type": "view", "duration_ms": 220, "timestamp": "2025-12-01T10:00:02Z"},
+  {"user_id": "u3", "event_type": "purchase", "duration_ms": 540, "timestamp": "2025-12-01T10:00:03Z"},
+  {"user_id": "u2", "event_type": "click", "duration_ms": 50, "timestamp": "2025-12-01T10:00:04Z"},
+  {"user_id": "u2", "event_type": "view", "duration_ms": 150, "timestamp": "2025-12-01T10:00:05Z"},
+  {"user_id": "u1", "event_type": "view", "duration_ms": 95, "timestamp": "2025-12-01T10:00:06Z"},
+  {"user_id": "u3", "event_type": "view", "duration_ms": 310, "timestamp": "2025-12-01T10:00:07Z"},
+  {"user_id": "u3", "event_type": "click", "duration_ms": 45, "timestamp": "2025-12-01T10:00:08Z"},
+  {"user_id": "u1", "event_type": "purchase", "duration_ms": 800, "timestamp": "2025-12-01T10:00:09Z"}
+]
